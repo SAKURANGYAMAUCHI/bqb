@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 单文件版 · 由 build-standalone.js 生成 -->
+<title>表情包文字搜索 · 零副本管理器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0d0f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="application-name" content="表情包搜">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{
+  --bg:#0c0e11; --surface:#15181e; --surface2:#1c2029; --line:#272d38;
+  --text:#e9edf3; --dim:#8d96a6; --dim2:#69707d;
+  --accent:#ffd166; --accent-ink:#171100; --accent-text:#ffd166; --ok:#5ddba0; --danger:#ff6b6b;
+  --r:14px; --sh:0 6px 24px rgba(0,0,0,.45);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme:light){
+  :root{--bg:#f6f7f9;--surface:#fff;--surface2:#f0f2f5;--line:#e3e7ee;--text:#15181e;--dim:#68707e;--dim2:#9aa1ad;--accent:#ffb703;--accent-ink:#1a1200;--accent-text:#8a5b00;--sh:0 6px 22px rgba(16,24,40,.12)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  min-height:100dvh; overscroll-behavior-y:contain;
+  padding-bottom:calc(96px + var(--safe-b));
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ic{width:20px;height:20px;fill:currentColor;display:block}
+svg.ic{width:20px;height:20px}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;background:color-mix(in oklab,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
+  border-bottom:1px solid var(--line);padding:calc(8px + var(--safe-t)) 12px 8px;
+}
+.searchrow{display:flex;gap:8px;align-items:center}
+.searchbox{
+  flex:1;display:flex;align-items:center;gap:8px;background:var(--surface2);
+  border:1px solid var(--line);border-radius:12px;padding:0 10px;height:44px;min-width:0;
+}
+.searchbox .ic{color:var(--dim);flex:0 0 auto}
+.searchbox input{
+  flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font-size:16px;
+}
+.searchbox input::placeholder{color:var(--dim2)}
+.ghost-x{color:var(--dim);padding:6px;font-size:13px}
+button.primary{
+  background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:12px;
+  height:44px;min-width:44px;display:grid;place-items:center;padding:0 14px;box-shadow:0 2px 0 rgba(0,0,0,.18);
+}
+button.primary:active{transform:translateY(1px)}
+button.primary.big{height:48px;padding:0 22px;font-size:16px}
+button.ghost{
+  border:1px solid var(--line);background:var(--surface2);color:var(--text);
+  border-radius:10px;padding:7px 12px;font-size:13px;
+}
+button.ghost.danger{color:var(--danger);border-color:color-mix(in oklab,var(--danger) 35%,var(--line))}
+button.ghost.round{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:16px}
+button.ghost:active{background:var(--surface)}
+
+.subrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.stats{font-size:12px;color:var(--dim);white-space:nowrap}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tab{
+  font-size:12.5px;color:var(--dim);padding:5px 10px;border-radius:999px;border:1px solid transparent;
+}
+.tab.active{color:var(--accent-text);background:color-mix(in oklab,var(--accent) 14%,transparent);border-color:color-mix(in oklab,var(--accent) 28%,transparent)}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;font-size:12.5px;padding:4px 10px;border-radius:999px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--dim);
+}
+.chip.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);font-weight:600}
+
+.progress{margin-top:8px}
+.pbar{height:4px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.pfill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .25s}
+.ptext{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);margin-top:5px}
+
+.relink{
+  margin-top:8px;display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--dim);
+  background:color-mix(in oklab,var(--accent) 9%,var(--surface));border:1px solid color-mix(in oklab,var(--accent) 25%,var(--line));
+  padding:8px 10px;border-radius:12px;
+}
+.relink span{flex:1}
+
+/* ---------- grid ---------- */
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+  gap:8px;padding:10px 10px 0;
+}
+@media(min-width:560px){.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;padding:14px}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:12px;padding:18px}}
+
+.card{
+  position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;cursor:pointer;contain:content;transition:transform .12s ease,border-color .12s;
+}
+.card:active{transform:scale(.975)}
+.card.hit{border-color:color-mix(in oklab,var(--accent) 55%,var(--line))}
+.card .thumb{
+  width:100%;aspect-ratio:1/1;background:var(--surface2);
+  display:grid;place-items:center;overflow:hidden;
+}
+.card .thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.card .ph{font-size:11px;color:var(--dim2);text-align:center;padding:6px;line-height:1.35;word-break:break-all}
+.card .cap{
+  padding:6px 7px 7px;font-size:11.5px;line-height:1.35;color:var(--text);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px;
+  border-top:1px solid var(--line);
+}
+.card .cap .none{color:var(--dim2)}
+.capbtn{
+  display:block;width:100%;text-align:left;font-size:11.5px;font-weight:600;
+  color:var(--accent-text);padding:0;line-height:1.4;
+}
+.capbtn:active{opacity:.7}
+.card .cap mark{background:color-mix(in oklab,var(--accent) 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.card .badge{
+  position:absolute;top:5px;left:5px;font-size:10px;padding:1px 5px;border-radius:6px;
+  background:rgba(0,0,0,.62);color:#fff;backdrop-filter:blur(4px);
+}
+.card .badge.warn{background:color-mix(in oklab,var(--danger) 82%,#000)}
+.card .badge.ok{background:color-mix(in oklab,var(--ok) 82%,#000);color:#062}
+.card .tagline{
+  position:absolute;right:5px;bottom:37px;display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:80%;
+}
+.card .tg{font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:1px 5px;border-radius:5px}
+
+/* ---------- empty ---------- */
+.empty{max-width:560px;margin:8vh auto;padding:0 24px;text-align:center}
+.empty-art{font-size:56px}
+.empty h2{margin:10px 0 6px;font-size:20px}
+.empty p{color:var(--dim);font-size:13.5px;line-height:1.7;margin:0 0 20px}
+.empty b{color:var(--text)}
+.empty-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+.dropzone{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+  background:color-mix(in oklab,var(--bg) 78%,transparent);backdrop-filter:blur(6px);
+  border:3px dashed var(--accent);font-size:18px;font-weight:600;color:var(--accent);
+}
+
+/* ---------- viewer ---------- */
+.viewer{
+  position:fixed;inset:0;z-index:80;background:color-mix(in oklab,#000 88%,transparent);
+  display:flex;flex-direction:column;backdrop-filter:blur(6px);
+}
+.vhead{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 12px 10px;color:#fff}
+.vtitle{flex:1;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vhead .ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+.vbody{flex:1;display:grid;place-items:center;padding:8px 12px;min-height:0}
+.vbody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;display:block}
+.orphan-note{text-align:center;color:#cbd3e0;font-size:13.5px;line-height:1.7}
+.orphan-note p{margin:0 0 12px}
+.vfoot{padding:10px 12px calc(14px + var(--safe-b));color:#fff;background:linear-gradient(to top,rgba(0,0,0,.65),transparent)}
+.vtags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.vtags .tg{background:rgba(255,255,255,.14);padding:3px 8px;border-radius:8px;font-size:12px;color:#fff}
+.vmeta{font-size:11.5px;opacity:.6;margin-bottom:10px;word-break:break-all}
+.vactions{display:flex;gap:8px;flex-wrap:wrap}
+.vactions .ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+
+/* ---------- sheet ---------- */
+.sheet{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:grid;place-items:end center}
+@media(min-width:560px){.sheet{place-items:center}}
+.sheet-card{
+  width:100%;max-width:520px;max-height:88dvh;overflow:auto;background:var(--surface);
+  border:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:var(--sh);
+  padding:14px 16px calc(18px + var(--safe-b));
+  animation:up .2s ease;
+}
+@media(min-width:560px){.sheet-card{border-radius:18px;padding-bottom:18px}}
+@keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sheet-body{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:14px}
+.row select{
+  background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:10px;
+  padding:8px 10px;font-size:14px;max-width:60%;
+}
+.row.switch{align-items:flex-start}
+.row.switch span{flex:1;font-size:14px}
+.row.switch small{display:block;color:var(--dim);font-size:11.5px;line-height:1.5;margin-top:2px}
+.row.switch input{width:22px;height:22px;accent-color:var(--accent);margin-top:2px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hint{font-size:11.5px;color:var(--dim2);line-height:1.65;margin:4px 0 0}
+
+/* ---------- fab ---------- */
+.fabbar{
+  position:fixed;right:14px;bottom:calc(16px + var(--safe-b));z-index:40;
+  display:flex;flex-direction:column;gap:10px;align-items:center;
+}
+.fab{
+  width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+  font-size:26px;font-weight:700;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.4);
+}
+.fab.small{width:42px;height:42px;font-size:17px;background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.fab:active{transform:scale(.94)}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(88px + var(--safe-b));transform:translateX(-50%);
+  background:color-mix(in oklab,var(--text) 92%,#000);color:var(--bg);font-size:13px;font-weight:600;
+  padding:9px 16px;border-radius:999px;z-index:100;box-shadow:var(--sh);max-width:86vw;text-align:center;
+}
+.toast.err{background:var(--danger);color:#fff}
+
+/* ---------- 待补文字徽标 ---------- */
+.tab .cnt{
+  display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;
+  background:var(--danger);color:#fff;font-size:10px;line-height:16px;font-weight:700;text-align:center;
+}
+.tab.active .cnt{background:var(--danger)}
+
+/* ---------- 标注台 ---------- */
+.board{position:fixed;inset:0;z-index:85;background:var(--bg);display:flex;flex-direction:column}
+.bhead{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--safe-t)) 12px 8px;border-bottom:1px solid var(--line)}
+.btitle{flex:1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.bpos{font-weight:400;color:var(--dim);font-size:12.5px}
+.bbody{flex:1;min-height:0;display:grid;place-items:center;padding:10px 12px;position:relative}
+.bbody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px;background:var(--surface2)}
+.bmeta{
+  position:absolute;left:12px;right:12px;bottom:6px;font-size:11.5px;color:var(--dim);
+  text-align:center;pointer-events:none;text-shadow:0 1px 3px var(--bg);
+}
+.bfoot{padding:10px 12px calc(12px + var(--safe-b));border-top:1px solid var(--line);background:var(--surface)}
+.bwhy{font-size:12px;color:var(--dim);margin-bottom:8px}
+.bwhy b{color:var(--danger)}
+.bfoot input{
+  width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);
+  color:var(--text);padding:0 14px;font-size:16px;outline:none;margin-bottom:10px;
+}
+.bfoot input:focus{border-color:var(--accent)}
+.bbtns{display:flex;gap:8px;flex-wrap:wrap}
+.bbtns .primary{flex:1;min-width:150px}
+.bhint{font-size:11px;color:var(--dim2);margin-top:8px;text-align:center}
+@media (min-width:760px){
+  .board{max-width:900px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+}
+
+/* ---------- 卡片上的“写字”按钮 ---------- */
+.card .write{
+  position:absolute;inset:auto 6px 38px 6px;text-align:center;font-size:11.5px;font-weight:600;
+  padding:5px 0;border-radius:8px;background:color-mix(in oklab,var(--accent) 92%,#000);color:var(--accent-ink);
+  opacity:.95;
+}
+.card .write:active{transform:scale(.97)}
+
+/* ---------- 桌面模式徽标 ---------- */
+.mode-badge{
+  font-size:10.5px;padding:1px 6px;border-radius:6px;margin-left:6px;
+  background:color-mix(in oklab,var(--ok) 22%,transparent);color:var(--ok);vertical-align:middle;
+}
+
+/* ---------- 选文件夹 ---------- */
+.dpsug{display:flex;flex-wrap:wrap;gap:8px}
+.dpsug button{
+  border:1px solid var(--line);background:var(--surface2);border-radius:10px;
+  padding:8px 12px;font-size:13px;text-align:left;max-width:100%;
+}
+.dpsug button small{display:block;color:var(--dim2);font-size:11px;margin-top:2px;word-break:break-all}
+.dpsug button:active{background:var(--surface)}
+.dp-input{
+  width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);
+  color:var(--text);padding:0 12px;font-size:14px;outline:none;
+}
+.dp-input:focus{border-color:var(--accent)}
+
+/* ---------- 选图引导 ---------- */
+.phlist{margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.85}
+.phlist li{margin-bottom:4px}
+.phlist b{color:var(--accent-text)}
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="searchrow">
+    <div class="searchbox">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 3.5 10.9l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></svg>
+      <input id="q" type="search" placeholder="搜图上的字，比如：无语 / 哈哈哈 / 早安" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <button id="clearQ" class="ghost-x" title="清空" hidden>✕</button>
+    </div>
+    <button id="btnAdd" class="primary" title="添加表情包">
+      <svg viewBox="0 0 24 24" class="ic"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+    </button>
+  </div>
+  <div class="subrow">
+    <div id="stats" class="stats">索引 0 张 · 副本 0 张</div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-filter="all">全部</button>
+      <button class="tab" data-filter="tagged">已标注</button>
+      <button class="tab" data-filter="unread">待识别</button>
+      <button class="tab" data-filter="needtext">待补文字<span class="cnt" id="cntNeed" hidden>0</span></button>
+      <button class="tab" data-filter="orphan">需重连</button>
+    </div>
+  </div>
+  <div id="chips" class="chips" hidden></div>
+  <div id="progress" class="progress" hidden>
+    <div class="pbar"><div id="pfill" class="pfill"></div></div>
+    <div class="ptext"><span id="ptext">准备中…</span><button id="pstop" class="ghost">暂停</button></div>
+  </div>
+  <div id="needbar" class="relink" hidden>
+    <span>这些图没读出文字。逐张过一遍补上，以后就能搜到了；纯表情脸可以直接标掉。</span>
+    <button id="btnBoard" class="ghost">逐张补字</button>
+  </div>
+  <div id="relink" class="relink" hidden>
+    <span>图片本体没有复制，重启后需要重新授权一次原目录即可恢复显示。</span>
+    <button id="btnRelink" class="ghost">重连原图</button>
+  </div>
+</header>
+
+<main id="grid" class="grid" aria-live="polite"></main>
+
+<div id="empty" class="empty" hidden>
+  <div class="empty-art">🫥</div>
+  <h2>还没有表情包</h2>
+  <p>点右上角 <b>+</b> 选择表情包图片（可多选 / 可整个文件夹）。<br>
+     软件只保存<b>识别出来的文字</b>，几 KB 而已，<b>不会复制一份图片占你空间</b>。<br>
+     <span style="opacity:.75">手机上系统只肯给出你手动选中的那部分，可以分几次选、会持续累加；<br>要一次扫完整个相册，请用桌面版（双击「启动-桌面版」）。</span></p>
+  <div class="empty-actions">
+    <button id="btnAdd2" class="primary big">选择图片 / 文件夹</button>
+    <button id="btnDemo" class="ghost big">先看看演示数据</button>
+  </div>
+</div>
+
+<div id="noresult" class="empty" hidden>
+  <div class="empty-art">🔍</div>
+  <h2>没找到对应的表情包</h2>
+  <p></p>
+</div>
+
+<div id="dropzone" class="dropzone" hidden><div>松手导入表情包</div></div>
+
+<!-- 查看器 -->
+<div id="viewer" class="viewer" hidden>
+  <div class="vhead">
+    <button id="vClose" class="ghost round">✕</button>
+    <div class="vtitle" id="vTitle">—</div>
+    <button id="vMore" class="ghost round" title="设置" aria-label="设置">⋯</button>
+  </div>
+  <div class="vbody" id="vBody">
+    <img id="vImg" alt="">
+    <div id="vOrphan" class="orphan-note" hidden>
+      <p>只检索到了文字索引，图片本体还在你手机的原目录里。</p>
+      <button id="vRelink" class="primary">重连原图</button>
+    </div>
+  </div>
+  <div class="vfoot">
+    <div class="vtags" id="vTags"></div>
+    <div class="vmeta" id="vMeta"></div>
+    <div class="vactions">
+      <button id="vCopy" class="ghost">复制图片</button>
+      <button id="vShare" class="ghost">分享</button>
+      <button id="vSave" class="ghost">存到相册</button>
+      <button id="vEditText" class="ghost">改文字</button>
+      <button id="vNone" class="ghost">纯表情</button>
+      <button id="vReocr" class="ghost">重新识别</button>
+      <button id="vDel" class="ghost danger">删除索引</button>
+    </div>
+  </div>
+</div>
+
+<!-- 标注台：把无字/识别失败的图一张张过，手动补文字 -->
+<div id="board" class="board" hidden>
+  <div class="bhead">
+    <button id="bClose" class="ghost round">✕</button>
+    <div class="btitle">补文字 <span id="bPos" class="bpos">0 / 0</span></div>
+    <button id="bReocr" class="ghost">重新识别</button>
+  </div>
+  <div class="bbody">
+    <img id="bImg" alt="">
+    <div id="bMeta" class="bmeta"></div>
+  </div>
+  <div class="bfoot">
+    <div class="bwhy" id="bWhy"></div>
+    <input id="bInput" type="text" placeholder="图上写的什么？直接打字，回车保存" autocomplete="off" spellcheck="false" enterkeyhint="done">
+    <div class="bbtns">
+      <button id="bSave" class="primary">保存，下一个 ⏎</button>
+      <button id="bNone" class="ghost">纯表情脸</button>
+      <button id="bSkip" class="ghost">跳过</button>
+      <button id="bDel" class="ghost danger">删索引</button>
+    </div>
+    <div class="bhint">← → 切换上一张 / 下一张 · Enter 保存 · 留空 = 标为无需文字</div>
+  </div>
+</div>
+
+<!-- 安卓选图引导（第一次点＋时出现） -->
+<div id="pickhint" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><b>怎么一次选到全部图片</b><button id="phClose" class="ghost round">✕</button></div>
+    <div class="sheet-body">
+      <ol class="phlist">
+        <li>系统那个文件窗口默认停在<b>「最近」</b>，所以只看得到几张。</li>
+        <li>点窗口<b>左上角的 ≡</b>（或者叫「显示根目录」），选<b>「图片」</b>——所有相册都在这里。</li>
+        <li><b>长按第一张</b> → 点<b>「全选」</b> → 再点「打开 / 选择」。</li>
+      </ol>
+      <p class="hint">一次选不完没关系：<b>分几次选，索引会累加</b>，重复的自动跳过。</p>
+      <p class="hint">装到主屏幕之后还有更快的：在相册里选好图 → <b>分享</b> → 选「表情包搜」，直接导入。</p>
+      <div class="btnrow">
+        <button id="phGo" class="primary big">知道了，去选图</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 选文件夹（桌面模式，没有原生对话框时用这个） -->
+<div id="dirpick" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><b>扫描整个文件夹</b><button id="dpClose" class="ghost round">✕</button></div>
+    <div class="sheet-body">
+      <div id="dpSuggest" class="dpsug"></div>
+      <div class="row"><span>或者直接粘贴路径</span></div>
+      <input id="dpPath" class="dp-input" type="text" placeholder="/Users/你/Pictures　或　D:\表情包" autocomplete="off" spellcheck="false">
+      <div class="btnrow">
+        <button id="dpScan" class="primary big">开始扫描</button>
+      </div>
+      <p class="hint">会递归扫描所有子文件夹。图片直接从磁盘读取，<b>不复制、不占空间</b>，重启后也不用重新授权。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><b>设置</b><button id="sheetClose" class="ghost round">✕</button></div>
+    <div class="sheet-body">
+      <label class="row">
+        <span>识别语言</span>
+        <select id="setLang">
+          <option value="chi_sim">中文（推荐，2.4MB）</option>
+          <option value="eng">英文（3.3MB）</option>
+          <option value="chi_sim+eng">中文 + 英文（5.7MB，慢一些）</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>识别模式</span>
+        <select id="setPsm">
+          <option value="11">散落文字（表情包推荐）</option>
+          <option value="6">整块文字</option>
+          <option value="3">自动</option>
+          <option value="7">单行</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>识别前缩放长边</span>
+        <select id="setMaxEdge">
+          <option value="720">720px（最快）</option>
+          <option value="1024" selected>1024px（均衡）</option>
+          <option value="1600">1600px（更准）</option>
+        </select>
+      </label>
+      <label class="row switch">
+        <span>本地缓存图片副本<small>默认关闭 = 零额外占用。开启后换机/离线也能直接取图，会占用手机空间。</small></span>
+        <input id="setCache" type="checkbox">
+      </label>
+      <div class="btnrow">
+        <button id="btnScanDir" class="ghost" hidden>扫描整个文件夹…</button>
+        <button id="btnReocrAll" class="ghost">全部重新识别</button>
+        <button id="btnExport" class="ghost">导出索引备份</button>
+        <button id="btnImport" class="ghost">导入索引</button>
+        <button id="btnWipe" class="ghost danger">清空全部索引</button>
+      </div>
+      <p class="hint" id="spaceInfo"></p>
+      <p class="hint">图片本体始终留在原处，本软件只保存“图上的文字 + 文件名 + 几个字节的指纹”。识别在本机浏览器里完成，图片不会上传到任何服务器。</p>
+    </div>
+  </div>
+</div>
+
+<input id="fileInput" type="file" accept="image/*" multiple hidden>
+<input id="dirInput" type="file" webkitdirectory directory multiple hidden>
+<input id="jsonInput" type="file" accept="application/json,.json" hidden>
+
+<div id="toast" class="toast" hidden></div>
+
+<nav class="fabbar">
+  <button id="fabPick" class="fab" title="添加图片">＋</button>
+  <button id="fabSet" class="fab small" title="设置">⚙</button>
+</nav>
+
+<!-- 单文件版：OCR 引擎按需从 CDN 加载 -->
+<script>
+/* 桌面适配层：探测本机是否跑着 server.js / Electron。
+   有 → 开启「整目录扫描 + 直接读盘」能力；没有 → 退回浏览器模式（手机端就是这样）。 */
+(function (global) {
+  'use strict';
+
+  const state = { ready: false, mode: 'web', token: '', info: null };
+
+  const Desktop = {
+    state,
+    /* app.js 里 await Desktop.ready */
+    ready: null,
+    isDesktop() { return state.mode === 'desktop'; },
+    info() { return state.info; },
+
+    /* 拼图片 URL：带 token，直接读磁盘原图 */
+    imgURL(p) {
+      if (!p) return '';
+      const q = '/api/img?p=' + encodeURIComponent(p);
+      return state.token ? q + '&t=' + state.token : q;
+    },
+
+    async api(pathname, params) {
+      const q = new URLSearchParams(params || {});
+      if (state.token) q.set('t', state.token);
+      const r = await fetch(pathname + '?' + q.toString(), {
+        headers: state.token ? { 'X-BQB-Token': state.token } : {},
+        cache: 'no-store',
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('HTTP ' + r.status));
+      return j;
+    },
+
+    suggestDirs() { return this.api('/api/suggest').then((j) => j.dirs).catch(() => []); },
+
+    /* 桌面端 Node OCR：一张图几十毫秒，比浏览器里快一个数量级。不可用返回 null。 */
+    hasNodeOcr() { return !!(state.info && state.info.nodeOcr); },
+    async ocr(pathname, opts) {
+      if (!this.hasNodeOcr()) return null;
+      try {
+        const j = await this.api('/api/ocr', {
+          p: pathname,
+          psm: String((opts && opts.psm) || '11'),
+          lang: (opts && opts.lang) || 'chi_sim',
+        });
+        return j && j.ok ? j : null;
+      } catch (e) { return null; }
+    },
+
+    async scan(root, opt) {
+      const params = { root };
+      if (opt && opt.refresh) params.refresh = '1';
+      if (opt && opt.max) params.max = String(opt.max);
+      return this.api('/api/scan', params);
+    },
+  };
+
+  /* 原生目录选择：Electron 里由 preload 注入；纯浏览器 + server.js 时没有 */
+  Desktop.pickDir = async function () {
+    if (global.bqbDesktop && global.bqbDesktop.pickDir) {
+      try { return await global.bqbDesktop.pickDir(); } catch (e) { return null; }
+    }
+    return null;
+  };
+
+  Desktop.ready = (async function probe() {
+    if (!/^https?:$/.test(location.protocol)) return state;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 1200);
+      const r = await fetch('/api/ping', { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return state;
+      const j = await r.json();
+      if (!j || !j.ok) return state;
+      state.mode = 'desktop';
+      state.token = j.token || '';
+      state.info = j;
+      state.ready = true;
+      document.documentElement.classList.add('is-desktop');
+    } catch (e) { /* 浏览器模式 */ }
+    return state;
+  })();
+
+  global.Desktop = Desktop;
+})(window);
+
+</script>
+<script>
+/* 索引数据库：只存文字与指纹，绝不存图片字节（除非用户显式开启副本缓存） */
+(function (global) {
+  'use strict';
+
+  const DB_NAME = 'bqb-index';
+  const DB_VER = 1;
+  const STORE = 'items';
+  const KV = 'kv';
+  let _db = null;
+
+  function open() {
+    if (_db) return Promise.resolve(_db);
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          const s = db.createObjectStore(STORE, { keyPath: 'id' });
+          s.createIndex('addedAt', 'addedAt');
+        }
+        if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV, { keyPath: 'k' });
+      };
+      req.onsuccess = () => { _db = req.result; resolve(_db); };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function tx(mode, store, fn) {
+    return open().then((db) => new Promise((resolve, reject) => {
+      const t = db.transaction(store, mode);
+      const s = t.objectStore(store);
+      let out;
+      const r = fn(s);
+      if (r && typeof r.then === 'function') { /* not supported, keep sync */ }
+      t.oncomplete = () => resolve(out);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+      // 让 fn 的 requst 结果回到 out
+      s.__setOut = (v) => { out = v; };
+      if (r) out = r;
+    }));
+  }
+
+  // 用 idb 的简易包装：直接拿 request promise，避免上面 tx 的复杂性
+  function reqP(request) {
+    return new Promise((res, rej) => {
+      request.onsuccess = () => res(request.result);
+      request.onerror = () => rej(request.error);
+    });
+  }
+
+  const DB = {
+    open,
+
+    all() {
+      return open().then((db) => reqP(db.transaction(STORE, 'readonly').objectStore(STORE).getAll()));
+    },
+
+    get(id) {
+      return open().then((db) => reqP(db.transaction(STORE, 'readonly').objectStore(STORE).get(id)));
+    },
+
+    put(item) {
+      return open().then((db) => reqP(db.transaction(STORE, 'readwrite').objectStore(STORE).put(item)));
+    },
+
+    putMany(items) {
+      return open().then((db) => new Promise((res, rej) => {
+        const t = db.transaction(STORE, 'readwrite');
+        const s = t.objectStore(STORE);
+        items.forEach((it) => s.put(it));
+        t.oncomplete = () => res(items.length);
+        t.onerror = () => rej(t.error);
+      }));
+    },
+
+    del(id) {
+      return open().then((db) => reqP(db.transaction(STORE, 'readwrite').objectStore(STORE).delete(id)));
+    },
+
+    clear() {
+      return open().then((db) => reqP(db.transaction(STORE, 'readwrite').objectStore(STORE).clear()));
+    },
+
+    count() {
+      return open().then((db) => reqP(db.transaction(STORE, 'readonly').objectStore(STORE).count()));
+    },
+
+    getK(k, dflt) {
+      return open()
+        .then((db) => reqP(db.transaction(KV, 'readonly').objectStore(KV).get(k)))
+        .then((r) => (r === undefined ? dflt : r.v));
+    },
+
+    setK(k, v) {
+      return open().then((db) => reqP(db.transaction(KV, 'readwrite').objectStore(KV).put({ k, v })));
+    },
+
+    /* 估算本应用占用的空间（含索引，不含系统缓存） */
+    async estimate() {
+      let usage = 0, quota = 0;
+      if (navigator.storage && navigator.storage.estimate) {
+        try {
+          const e = await navigator.storage.estimate();
+          usage = e.usage || 0; quota = e.quota || 0;
+        } catch (e) { /* ignore */ }
+      }
+      return { usage, quota };
+    },
+  };
+
+  /* 指纹：文件名 + 大小 + 修改时间。同一张图重新授权后能对上号，不需要存字节 */
+  DB.fingerprint = function (file, rel) {
+    const key = ((rel || '') + '|' + (file.name || '') + '|' + (file.size || 0) + '|' + (file.lastModified || 0));
+    return 'f_' + hash64(key);
+  };
+
+  function hash64(str) {
+    // 64bit-ish（两个 32bit 混合）足以做去重，不需要加密强度
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      h1 = (h1 ^ c) * 16777619;
+      h2 = (h2 + c * 31) ^ (h2 << 5);
+      h1 >>>= 0; h2 >>>= 0;
+    }
+    return h1.toString(36) + h2.toString(36);
+  }
+  DB.hash64 = hash64;
+
+  global.DB = DB;
+})(window);
+
+</script>
+<script>
+/* OCR：本地 tesseract.js，WASM 全离线。图片只在这一刻被读进内存，识别完就丢，不留副本。 */
+(function (global) {
+  'use strict';
+
+  const abs = (p) => new URL(p, document.baseURI).href;
+
+  /* 两种加载方式：
+     - 本地版：vendor/ 里有引擎和语言包（桌面版、自托管）
+     - 单文件版：没带 vendor，就自动去 CDN 拉（手机上只上传一个文件也能用） */
+  const CDN = {
+    lib: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/',
+    langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+  };
+
+  function useCdn() {
+    return typeof Tesseract === 'undefined';
+  }
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = res;
+      s.onerror = () => rej(new Error('加载失败: ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  const PATHS = useCdn()
+    ? { workerPath: CDN.workerPath, corePath: CDN.corePath, langPath: CDN.langPath, gzip: true }
+    : {
+        workerPath: abs('vendor/tesseract/worker.min.js'),
+        corePath: abs('vendor/core/'),
+        langPath: abs('vendor/tessdata/'),
+        gzip: false,
+      };
+
+  const OCR = {
+    _worker: null,
+    _onProgress: null,
+    _lang: '',
+    _psm: '11',
+    ready: false,
+
+    /* 识别一张图：source 可以是 File / Blob / HTMLCanvasElement / ImageBitmap
+       策略：PSM 11 主跑（散落文字最稳）；结果太短或不够自信时，再补跑 PSM 7 / 6。
+       多个结果合并成搜索文本（召回优先），显示用最可信的那一份。
+       单张图几十毫秒，多跑两遍完全值得。 */
+    async recognize(source, opt) {
+      opt = opt || {};
+      const primary = String(opt.psm || this._psm || '11');
+
+      const runs = [];
+      runs.push(await this._once(source, primary, opt));
+
+      const compact = strip(runs[0].text);
+      const conf0 = runs[0].confidence || 0;
+      // 只在“什么都没读出来”或“短且不自信”时补一次，别把每张图都拖成三倍耗时
+      if (!compact.length || (compact.length <= 6 && conf0 < 75)) {
+        for (const alt of altList(primary).slice(0, compact.length ? 1 : 2)) {
+          try { runs.push(await this._once(source, alt, opt)); } catch (e) { /* 忽略 */ }
+        }
+      }
+
+      const usable = runs.filter((r) => strip(r.text).length);
+      const best = usable.slice().sort((a, b) => scoreOf(b) - scoreOf(a))[0] || runs[0];
+      const merged = mergeTexts(usable.map((r) => r.text));
+
+      return {
+        text: best.text,
+        filtered: best.filtered,
+        merged,
+        confidence: best.confidence,
+        psm: best.psm,
+        ms: runs.reduce((n, r) => n + (r.ms || 0), 0),
+        passes: runs.length,
+        lang: this._lang,
+      };
+    },
+
+    async _once(source, psm, opt) {
+      const worker = await this.ensure(opt.lang, opt.onProgress);
+      this._onProgress = opt.onProgress || null;
+      // 换 PSM 不需要重建 worker（重建要重新加载 wasm + 语言包，代价太大）
+      await worker.setParameters({
+        tessedit_pageseg_mode: String(psm),
+        preserve_interword_spaces: '1',
+      });
+      if (opt.onProgress) opt.onProgress({ status: 'recognizing text', progress: 0 });
+
+      const t0 = performance.now();
+      const { data } = await worker.recognize(source, {}, {
+        text: true, blocks: false, hocr: false, tsv: false,
+      });
+      const ms = Math.round(performance.now() - t0);
+
+      const raw = data.text || '';
+      let filtered = raw;
+      if (data.symbols && data.symbols.length) {
+        filtered = '';
+        for (const s of data.symbols) {
+          if (!s.text) continue;
+          filtered += (s.confidence != null && s.confidence < 45) ? ' ' : s.text;
+        }
+      }
+      return {
+        text: normalizeText(raw),
+        filtered: normalizeText(filtered),
+        confidence: typeof data.confidence === 'number' ? Math.round(data.confidence) : null,
+        psm,
+        ms,
+        lang: this._lang,
+      };
+    },
+
+    async ensure(lang, onProgress) {
+      lang = lang || 'chi_sim';
+      if (this._worker && this._lang === lang) return this._worker;
+      await this.dispose();
+
+      if (typeof Tesseract === 'undefined') await loadScript(CDN.lib);
+
+      const self = this;
+      const worker = await Tesseract.createWorker(lang, 1, {
+        workerPath: PATHS.workerPath,
+        corePath: PATHS.corePath,
+        langPath: PATHS.langPath,
+        gzip: !!PATHS.gzip,
+        cacheMethod: 'none',
+        logger: (m) => { if (self._onProgress) self._onProgress(m); },
+        errorHandler: (e) => console.warn('[ocr]', e),
+      });
+
+      this._worker = worker;
+      this._lang = lang;
+      this.ready = true;
+      return worker;
+    },
+
+    async dispose() {
+      if (this._worker) {
+        try { await this._worker.terminate(); } catch (e) { /* noop */ }
+      }
+      this._worker = null;
+      this._lang = '';
+      this.ready = false;
+    },
+  };
+
+  const ALTS = { '11': ['7', '6'], '6': ['7', '11'], '7': ['11', '6'], '3': ['11', '7'], '13': ['11', '7'] };
+  function altList(psm) {
+    return (ALTS[String(psm)] || ['11']).filter((p) => p !== String(psm));
+  }
+
+  const strip = (s) => String(s || '').replace(/\s+/g, '');
+
+  /* 打分：置信度 + 有效字符数，可疑符号扣分 —— 避免“| 晚 女”压过“晚安” */
+  function scoreOf(r) {
+    const t = strip(r.text);
+    if (!t) return -1;
+    let sc = (r.confidence || 0) + t.length * 1.5;
+    const junk = (t.match(/[|_~`^<>\\/\[\]{}*+=]/g) || []).length;
+    sc -= junk * 12;
+    return sc;
+  }
+
+  /* 把多次识别的结果合并成一份搜索文本，去掉重复行和纯符号行 */
+  function mergeTexts(texts) {
+    const lines = [];
+    const seen = new Set();
+    for (const t of texts) {
+      for (const line of String(t || '').split('\n')) {
+        const s2 = line.replace(/\s+/g, ' ').trim();
+        if (!s2) continue;
+        if (!/[\p{L}\p{N}]/u.test(s2)) continue;
+        const key = s2.toLowerCase();
+        if (seen.has(key)) continue;
+        // 单字（噪点）只在没有别的内容时才留
+        seen.add(key);
+        lines.push(s2);
+      }
+    }
+    if (lines.length > 1) {
+      const multi = lines.filter((l) => strip(l).length > 1);
+      if (multi.length) return multi.concat(lines.filter((l) => strip(l).length === 1)).join('\n');
+    }
+    return lines.join('\n');
+  }
+
+  /* ---------- 图片预处理：缩放 + 自动反色，加速 4~10 倍且救回黑底白字 ---------- */
+  async function toCanvas(source, maxEdge, opt) {
+    opt = opt || {};
+    const invertMode = opt.invert === undefined ? 'auto' : opt.invert;
+
+    let bmp;
+    if (source instanceof Blob) {
+      bmp = await createImageBitmap(source, { imageOrientation: 'from-image' }).catch(() => null);
+      if (!bmp) {
+        const url = URL.createObjectURL(source);
+        try { bmp = await loadImg(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      }
+    } else {
+      bmp = source;
+    }
+    const w0 = bmp.width || bmp.naturalWidth;
+    const h0 = bmp.height || bmp.naturalHeight;
+    const scale = Math.min(1, maxEdge / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); // 透明 PNG 垫白底
+    ctx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close && source instanceof Blob) { try { bmp.close(); } catch (e) {} }
+
+    // 黑底白字的表情包很常见，OCR 对反色文字识别率明显偏低 —— 自动翻一次
+    let inverted = false;
+    if (invertMode !== false) {
+      try {
+        const im = ctx.getImageData(0, 0, w, h);
+        const d = im.data;
+        let sum = 0, n = 0;
+        for (let i = 0; i < d.length; i += 16) {
+          sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          n++;
+        }
+        const avg = n ? sum / n : 255;
+        if (invertMode === true || avg < 108) {
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2];
+          }
+          ctx.putImageData(im, 0, 0);
+          inverted = true;
+        }
+      } catch (e) { /* 跨域画布等情况，跳过 */ }
+    }
+    return { canvas: cv, w: w0, h: h0, inverted };
+  }
+
+  function loadImg(url) {
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = url;
+    });
+  }
+
+  function normalizeText(s) {
+    return String(s || '')
+      .replace(/\r/g, '')
+      .replace(/[ \t\u00a0]+/g, ' ')
+      .replace(/\n{2,}/g, '\n')
+      .trim();
+  }
+
+  OCR.prepare = toCanvas;
+  OCR.normalize = normalizeText;
+  global.OCR = OCR;
+})(window);
+
+</script>
+<script>
+/* 表情包文字搜索 · 主逻辑
+   设计原则：图片本体永远留在用户原目录，本应用只持久化"文字索引 + 指纹"。
+   重启后靠 File System Access 目录句柄或重新选择同一批文件把索引接回原图。 */
+(function () {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  const DEFAULT_SETTINGS = { lang: 'chi_sim', psm: '11', maxEdge: 1024, cacheCopies: false };
+
+  const state = {
+    items: [],
+    byId: new Map(),
+    files: new Map(),     // id -> File（仅本会话）
+    blobCache: new Map(),  // id -> Blob（可选副本缓存）
+    urls: new Map(),       // id -> objectURL
+    q: '',
+    filter: 'all',
+    activeTags: new Set(),
+    settings: { ...DEFAULT_SETTINGS },
+    queueRunning: false,
+    queuePaused: false,
+    busy: 0,
+    viewerId: null,
+    dirHandle: null,
+    supportsDir: typeof window.showDirectoryPicker === 'function',
+  };
+
+  /* ============================ 工具 ============================ */
+  const escapeHtml = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+  const isMobileUA = () => /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
+
+  /* 安卓/iOS 的第一次选图引导：教用户在系统文件窗口里切到「图片」分类 */
+  function showPickHint() {
+    return new Promise((resolve) => {
+      const sheet = $('#pickhint');
+      sheet.hidden = false;
+      const done = (v) => {
+        sheet.hidden = true;
+        $('#phGo').removeEventListener('click', go);
+        $('#phClose').removeEventListener('click', no);
+        sheet.removeEventListener('click', bg);
+        resolve(v);
+      };
+      const go = () => done(true);
+      const no = () => done(false);
+      const bg = (e) => { if (e.target === sheet) done(false); };
+      $('#phGo').addEventListener('click', go);
+      $('#phClose').addEventListener('click', no);
+      sheet.addEventListener('click', bg);
+    });
+  }
+
+  function toast(msg, isErr) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.toggle('err', !!isErr);
+    el.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.hidden = true; }, isErr ? 4200 : 2200);
+  }
+
+  function fmtBytes(n) {
+    if (!n) return '0 B';
+    const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (n < 10 ? n.toFixed(1) : Math.round(n)) + ' ' + u[i];
+  }
+  function fmtAgo(ts) {
+    if (!ts) return '—';
+    const d = Date.now() - ts;
+    if (d < 60e3) return '刚刚';
+    if (d < 3600e3) return Math.floor(d / 60e3) + ' 分钟前';
+    if (d < 86400e3) return Math.floor(d / 3600e3) + ' 小时前';
+    return new Date(ts).toLocaleDateString('zh-CN');
+  }
+
+  /* OCR 会在纯图形上"幻觉"出字（常见：多、2)、口），这些不该进搜索，也不该让人以为有文字 */
+  function isNoiseText(text, conf) {
+    const t = String(text || '').replace(/\s+/g, '');
+    if (!t) return true;
+    const letters = (t.match(/[\u4e00-\u9fa5A-Za-z0-9]/g) || []).length;
+    if (letters / t.length < 0.6) return true;          // 大半是符号
+    if (t.length <= 2 && (conf || 0) < 65) return true; // 短且不自信
+    return false;
+  }
+
+  /* 搜索用规范化：全角转半角、去空白、小写 */
+  function normText(s) {
+    return String(s || '')
+      .replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/\u3000/g, ' ')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* ============================ 启动 ============================ */
+  async function boot() {
+    try { await Desktop.ready; } catch (e) { /* 浏览器模式 */ }
+    state.settings = Object.assign({}, DEFAULT_SETTINGS, await DB.getK('settings', {}));
+    syncSettingsUI();
+
+    state.items = await DB.all();
+    state.items.forEach((it) => state.byId.set(it.id, it));
+
+    // 恢复目录句柄（Chrome/Edge 桌面支持，手机上多数不支持，会走“重新选择”路径）
+    try {
+      const rec = await DB.getK('dirHandle', null);
+      if (rec && state.supportsDir) {
+        const perm = await rec.queryPermission({ mode: 'read' });
+        state.dirHandle = rec;
+        if (perm === 'granted') {
+          await scanHandleDir(rec, { silent: true });
+        }
+      }
+    } catch (e) { console.warn('恢复目录句柄失败', e); }
+
+    // 可选副本缓存
+    if (state.settings.cacheCopies) await loadBlobCache();
+
+    render();
+    updateRelinkBar();
+    if (state.items.some((i) => !i.ocrAt) && state.files.size) runQueue();
+
+    await consumeShared();
+
+    registerSW();
+  }
+
+  function registerSW() {
+    // 桌面版有本地服务，不需要离线缓存，也避免升级后仍跑旧缓存
+    if (Desktop.isDesktop()) return;
+    // ?nosw=1 用于开发调试，跳过离线缓存
+    if (/[?&]nosw=1/.test(location.search)) return;
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }
+
+  /* ============================ 导入 ============================ */
+  function isImage(file) {
+    return (file.type && file.type.startsWith('image/')) ||
+      /\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(file.name || '');
+  }
+
+  async function importFiles(list, opt) {
+    opt = opt || {};
+    const files = Array.from(list).filter(isImage);
+    if (!files.length) { toast('没有可导入的图片', true); return; }
+
+    let added = 0, dup = 0;
+    const newItems = [];
+    for (const f of files) {
+      const rel = f.webkitRelativePath || f.relativePath || f._rel || '';
+      const id = DB.fingerprint(f, rel);
+      if (state.byId.has(id)) {
+        // 同一张图又选了一次：直接接回原图（这也是“重连”的核心动作）
+        state.files.set(id, f);
+        dup++; continue;
+      }
+      const item = {
+        id,
+        name: f.name || 'image',
+        rel,
+        size: f.size || 0,
+        mtime: f.lastModified || 0,
+        text: '',
+        norm: '',
+        tags: [],
+        w: 0, h: 0,
+        addedAt: Date.now(),
+        ocrAt: 0,
+        conf: null,
+        ocrLang: '',
+      };
+      state.byId.set(id, item);
+      state.items.push(item);
+      state.files.set(id, f);
+      newItems.push(item);
+      added++;
+    }
+
+    if (newItems.length) await DB.putMany(newItems);
+    if (state.settings.cacheCopies) {
+      for (const it of newItems) {
+        const blob = await shrinkForCache(state.files.get(it.id));
+        if (blob) { state.blobCache.set(it.id, blob); await putBlob(it.id, blob); }
+      }
+    }
+
+    render();
+    updateRelinkBar();
+    const bits = [];
+    if (added) bits.push('新增 ' + added + ' 张');
+    if (dup) bits.push('跳过重复 ' + dup + ' 张');
+    toast(bits.join('   ') || (dup ? '已接回 ' + dup + ' 张原图' : '没有变化'));
+    if (added || dup) runQueue();
+  }
+
+  /* 缩略副本压缩：webp，最多 512px，只要几十 KB */
+  async function shrinkForCache(file) {
+    if (!file) return null;
+    try {
+      const { canvas } = await OCR.prepare(file, 512, { invert: false });
+      return await new Promise((res) => canvas.toBlob((b) => res(b), 'image/webp', 0.82));
+    } catch (e) { return null; }
+  }
+
+  /* 副本缓存放 IndexedDB 的独立 store，避免污染索引体积统计 */
+  function blobDB() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('bqb-blob', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('blobs'); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function putBlob(id, blob) {
+    try {
+      const db = await blobDB();
+      await new Promise((res, rej) => {
+        const t = db.transaction('blobs', 'readwrite');
+        t.objectStore('blobs').put(blob, id);
+        t.oncomplete = res; t.onerror = () => rej(t.error);
+      });
+    } catch (e) { console.warn(e); }
+  }
+  async function loadBlobCache() {
+    try {
+      const db = await blobDB();
+      const keys = await new Promise((res, rej) => {
+        const t = db.transaction('blobs', 'readonly');
+        const rq = t.objectStore('blobs').getAllKeys();
+        rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+      });
+      for (const k of keys) {
+        const b = await new Promise((res) => {
+          const rq = db.transaction('blobs', 'readonly').objectStore('blobs').get(k);
+          rq.onsuccess = () => res(rq.result);
+        });
+        if (b) state.blobCache.set(k, b);
+      }
+    } catch (e) { /* 没有就算了 */ }
+  }
+
+  /* ============================ 安卓「分享到」 ============================ */
+  async function contentKey(file) {
+    try {
+      const buf = await file.slice(0, 8192).arrayBuffer();
+      const a = new Uint8Array(buf);
+      let h = 0x811c9dc5;
+      for (let i = 0; i < a.length; i++) h = ((h ^ a[i]) * 16777619) >>> 0;
+      return 'share:' + h.toString(36) + '_' + (file.size || 0);
+    } catch (e) {
+      return 'share:' + (file.size || 0) + '_' + Date.now();
+    }
+  }
+
+  async function consumeShared() {
+    if (!/[?&]shared=1/.test(location.search)) return false;
+    history.replaceState(null, '', location.pathname);
+    if (!('caches' in window)) { toast('这个浏览器不支持接收分享', true); return false; }
+
+    let name = null;
+    for (const k of await caches.keys()) {
+      if (k.indexOf('-share') < 0) continue;
+      const c = await caches.open(k);
+      if (await c.match('/__share/meta')) { name = k; break; }
+    }
+    if (!name) { toast('没有收到图片', true); return false; }
+
+    const cache = await caches.open(name);
+    const meta = await (await cache.match('/__share/meta')).json();
+    const files = [];
+    for (const f of meta.files || []) {
+      const r = await cache.match('/__share/' + f.i);
+      if (!r) continue;
+      const blob = await r.blob();
+      const file = new File([blob], f.name, { type: f.type || 'image/jpeg', lastModified: meta.at || Date.now() });
+      file._rel = await contentKey(file);
+      files.push(file);
+    }
+    for (const k of await cache.keys()) await cache.delete(k);
+
+    if (!files.length) { toast('没有收到图片', true); return false; }
+    toast(`收到 ${files.length} 张，开始识别…`);
+    await importFiles(files);
+    return true;
+  }
+
+  /* ============================ 桌面模式：整目录扫描 ============================ */
+  async function importFromDir(root) {
+    if (!root) return;
+    setProgress(true, 0, '正在扫描 ' + root + ' …');
+    let res;
+    try {
+      res = await Desktop.scan(root, { refresh: true });
+    } catch (e) {
+      setProgress(false);
+      toast('扫描失败：' + e.message, true);
+      return;
+    }
+    setProgress(false);
+    const files = res.files || [];
+    if (!files.length) { toast('这个文件夹里没有找到图片', true); return; }
+
+    let added = 0, dup = 0, retry = 0;
+    const fresh = [];
+    const changed = [];
+    for (const f of files) {
+      const id = 'p_' + DB.hash64(f.path);
+      const old = state.byId.get(id);
+      if (old) {
+        old.path = f.path;
+        old.name = f.name;
+        old.size = f.size;
+        old.mtime = f.mtime;
+        if (old.ocrAt === -1) { old.ocrAt = 0; retry++; }   // 上次失败的重新排队
+        changed.push(old);
+        dup++;
+        continue;
+      }
+      const item = {
+        id, path: f.path, name: f.name, rel: f.rel || '', size: f.size, mtime: f.mtime,
+        text: '', merged: '', norm: '', tags: [], w: 0, h: 0,
+        addedAt: Date.now(), ocrAt: 0, conf: null, ocrLang: '',
+      };
+      state.byId.set(id, item);
+      state.items.push(item);
+      fresh.push(item);
+      added++;
+    }
+    if (fresh.length || changed.length) await DB.putMany(fresh.concat(changed));
+
+    render();
+    updateRelinkBar();
+
+    const bits = [`扫到 ${files.length} 张图片`];
+    if (added) bits.push('新增 ' + added);
+    if (dup) bits.push('已在库里 ' + dup);
+    if (res.truncated) bits.push('（超过上限，只取了前 6 万张）');
+    toast(bits.join(' · '));
+
+    if (added || retry) runQueue();
+  }
+
+  async function askDirPath() {
+    return new Promise((resolve) => {
+      const sheet = $('#dirpick');
+      const sug = $('#dpSuggest');
+      const input = $('#dpPath');
+      sheet.hidden = false;
+
+      const finish = (v) => {
+        sheet.hidden = true;
+        cleanup();
+        resolve(v || null);
+      };
+      const onKey = (e) => { if (e.key === 'Enter') finish(input.value.trim()); if (e.key === 'Escape') finish(null); };
+      const cleanup = () => {
+        input.removeEventListener('keydown', onKey);
+        $('#dpScan').removeEventListener('click', scan);
+        $('#dpClose').removeEventListener('click', close);
+        sheet.removeEventListener('click', bgClose);
+      };
+      const scan = () => finish(input.value.trim());
+      const close = () => finish(null);
+      const bgClose = (e) => { if (e.target === sheet) finish(null); };
+
+      input.value = '';
+      input.addEventListener('keydown', onKey);
+      $('#dpScan').addEventListener('click', scan);
+      $('#dpClose').addEventListener('click', close);
+      sheet.addEventListener('click', bgClose);
+
+      Desktop.suggestDirs().then((dirs) => {
+        sug.innerHTML = (dirs || []).map((d) =>
+          `<button data-dir="${escapeHtml(d.path)}">${escapeHtml(d.label)}<small>${escapeHtml(d.path)}</small></button>`
+        ).join('') || '<p class="hint">没找到常见的相册目录，手动粘贴一个路径吧。</p>';
+        sug.querySelectorAll('button[data-dir]').forEach((b) => {
+          b.addEventListener('click', () => { input.value = b.dataset.dir; });
+        });
+      });
+
+      setTimeout(() => input.focus(), 80);
+    });
+  }
+
+  async function scanDirFlow() {
+    let root = await Desktop.pickDir();          // Electron 原生目录对话框
+    if (!root) root = await askDirPath();        // 浏览器 + server.js：手选/粘贴
+    if (!root) return;
+    await importFromDir(root);
+  }
+
+  /* ============================ OCR 队列 ============================ */
+  function pendingItems() {
+    return state.items.filter((it) => !it.ocrAt && (state.files.has(it.id) || (it.path && Desktop.isDesktop())));
+  }
+
+  async function runQueue() {
+    if (state.queueRunning) return;
+    state.queueRunning = true;
+    state.queuePaused = false;
+    const total = pendingItems().length;
+    let done = 0;
+    setProgress(true, 0, total ? '开始识别 0/' + total : '准备识别引擎…');
+
+    try {
+      while (!state.queuePaused) {
+        const job = pendingItems()[0];
+        if (!job) break;
+        const file = await getSource(job);
+        if (!file) { job.ocrAt = -1; continue; }
+
+        try {
+          setProgress(true, total ? done / total : 0, `识别 ${done + 1}/${total} …`);
+
+          // 桌面版优先走 Node OCR（快 10 倍）；不可用再回退浏览器 WASM
+          let r = null;
+          if (job.path && Desktop.isDesktop() && Desktop.hasNodeOcr()) {
+            const n = await Desktop.ocr(job.path, { psm: state.settings.psm, lang: state.settings.lang });
+            if (n) r = { text: n.text, merged: n.text, filtered: '', confidence: n.conf, lang: state.settings.lang, passes: n.passes, engine: 'node' };
+          }
+          let w = job.w, h = job.h;
+          if (!r) {
+            const prep = await OCR.prepare(file, +state.settings.maxEdge);
+            w = prep.w; h = prep.h;
+            r = await OCR.recognize(prep.canvas, {
+              lang: state.settings.lang,
+              psm: state.settings.psm,
+              onProgress: (m) => {
+                if (m && m.status === 'recognizing text') {
+                  const sub = clamp(m.progress || 0, 0, 1);
+                  setProgress(true, (done + sub) / Math.max(total, 1),
+                    `识别 ${done + 1}/${total} · ${Math.round(sub * 100)}%`);
+                }
+              },
+            });
+          }
+          setProgress(true, (done + 1) / Math.max(total, 1), `识别 ${done + 1}/${total} …`);
+          const noise = isNoiseText(r.text, r.confidence);
+          job.rawText = r.text;                    // 原始结果留档，但不参与搜索
+          job.text = noise ? '' : r.text;
+          job.merged = noise ? '' : (r.merged || r.text);
+          job.norm = noise ? '' : normText([job.merged, r.filtered, r.text].join(' '));
+          job.passes = r.passes || 1;
+          job.w = w; job.h = h;
+          job.conf = r.confidence;
+          job.ocrAt = Date.now();
+          job.ocrLang = r.lang;
+          await DB.put(job);
+        } catch (e) {
+          console.error('OCR 失败', job.name, e);
+          job.ocrAt = -1; // 标记失败，可重试
+          await DB.put(job);
+          toast('“' + job.name + '”识别失败，可稍后重试', true);
+        }
+        done++;
+        updateCard(job);
+        updateStats();
+        if (done % 5 === 0) updateRelinkBar();
+      }
+    } finally {
+      const left = pendingItems().length;
+      state.queueRunning = false;
+      $('#pstop').textContent = '暂停';
+      if (!left) setProgress(false);
+      else setProgress(true, 0, '已暂停，还剩 ' + left + ' 张');
+      renderStatsOnly();
+      updateRelinkBar();
+    }
+  }
+
+  function setProgress(show, ratio, text) {
+    const p = $('#progress');
+    p.hidden = !show;
+    if (!show) { $('#pstop').textContent = '暂停'; return; }
+    $('#pfill').style.width = Math.round(clamp(ratio, 0, 1) * 100) + '%';
+    $('#ptext').textContent = text || '';
+  }
+
+  /* ============================ 重连原图 ============================ */
+  function bound(id) {
+    const it = state.byId.get(id);
+    if (it && it.path && Desktop.isDesktop()) return true;
+    return state.files.has(id) || state.blobCache.has(id);
+  }
+
+  /* 取原图：File / 缓存副本 / 桌面路径读盘 */
+  async function getSource(item) {
+    if (!item) return null;
+    if (state.files.has(item.id)) return state.files.get(item.id);
+    if (state.blobCache.has(item.id)) return state.blobCache.get(item.id);
+    if (item.path && Desktop.isDesktop()) {
+      try {
+        const r = await fetch(Desktop.imgURL(item.path));
+        return r.ok ? await r.blob() : null;
+      } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  async function scanHandleDir(dirHandle, opt) {
+    opt = opt || {};
+    let matched = 0, seen = 0;
+    const limit = 20000;
+    setProgress(true, 0, '扫描原目录…');
+    try {
+      for await (const entry of walk(dirHandle)) {
+        if (seen > limit) break;
+        if (entry.kind !== 'file') continue;
+        if (!/\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(entry.name)) continue;
+        seen++;
+        if (seen % 40 === 0) setProgress(true, 0, `扫描原目录 ${seen} 个文件 · 匹配 ${matched}`);
+        // 只有在索引里存在同名同大小才去比对，避免无谓 IO
+        let file;
+        try { file = await entry.getFile(); } catch (e) { continue; }
+        const id = DB.fingerprint(file, '');
+        const id2 = DB.fingerprint(file, entry.name);
+        const hit = state.byId.get(id) || state.byId.get(id2);
+        if (hit) { state.files.set(hit.id, file); matched++; }
+      }
+      if (!opt.silent) toast(`已重连 ${matched} 张原图`);
+    } finally {
+      setProgress(false);
+      render();
+      updateRelinkBar();
+      if (!opt.silent) setTimeout(() => runQueue(), 300);
+    }
+  }
+
+  async function* walk(dir, prefix) {
+    prefix = prefix || '';
+    for await (const [name, handle] of dir.entries()) {
+      if (name.startsWith('.')) continue;
+      if (handle.kind === 'file') {
+        yield handle;
+      } else {
+        if (/node_modules|\.git/.test(name)) continue;
+        yield* walk(handle, prefix + name + '/');
+      }
+    }
+  }
+
+  async function relink() {
+    if (state.supportsDir) {
+      try {
+        const dir = await window.showDirectoryPicker({ id: 'bqb-photos', mode: 'read' });
+        state.dirHandle = dir;
+        await DB.setK('dirHandle', dir);
+        await scanHandleDir(dir);
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        console.warn(e);
+      }
+    }
+    // 兜底：让用户重新选择同一批文件/文件夹，靠指纹把索引接回原图
+    toast('请选中上次那批图片（或那个文件夹），只用来对指纹，不会复制');
+    $('#dirInput').click();
+  }
+
+  async function matchSelectedFiles(fileList) {
+    let matched = 0;
+    for (const f of Array.from(fileList)) {
+      if (!isImage(f)) continue;
+      const id = DB.fingerprint(f, f.webkitRelativePath || '');
+      let hit = state.byId.get(id);
+      if (!hit) {
+        // 相对路径可能不同，退化为 name+size 再试
+        hit = state.items.find((i) => i.name === f.name && i.size === f.size);
+      }
+      if (hit) { state.files.set(hit.id, f); matched++; }
+    }
+    render(); updateRelinkBar();
+    toast(matched ? `已重连 ${matched} 张原图` : '没有对上索引，可能选错了文件夹', !matched);
+    if (matched) runQueue();
+  }
+
+  function orphanCount() {
+    return state.items.filter((i) => !bound(i.id)).length;
+  }
+
+  function updateRelinkBar() {
+    const bar = $('#relink');
+    const n = orphanCount();
+    bar.hidden = !(n > 0 && state.items.length > 0);
+    if (n > 0) {
+      bar.querySelector('span').textContent =
+        `${n} 张的表情包只留有文字索引，原图还在你手机原目录里（没有复制过）。重新授权一次即可直接取用。`;
+      $('#btnRelink').textContent = state.supportsDir ? '重连原图' : '重新选择文件';
+    }
+  }
+
+  /* ============================ 搜索 ============================ */
+  function parseQuery() {
+    const raw = state.q.trim();
+    if (!raw) return { inc: [], exc: [], raw: '' };
+    const parts = raw.split(/\s+/);
+    const inc = [], exc = [];
+    for (const p of parts) {
+      if (p.startsWith('-') && p.length > 1) exc.push(normText(p.slice(1)));
+      else if (p.startsWith('#')) inc.push(normText(p.slice(1)));
+      else inc.push(normText(p));
+    }
+    return { inc: inc.filter(Boolean), exc: exc.filter(Boolean), raw };
+  }
+
+  function haystack(item) {
+    if (item.__hay == null) {
+      item.__hay = normText([item.text, item.merged, item.name, (item.tags || []).join(' ')].join(' '));
+    }
+    return item.__hay;
+  }
+
+  /* 识别完但一个字都没读出来（或直接失败），且用户还没标记过 —— 需要人工补一下 */
+  function needText(item) {
+    if (!item) return false;
+    if (item.textStatus === 'none') return false;      // 已确认是纯表情脸
+    if ((item.text || '').trim()) return false;        // 有文字
+    return !!(item.ocrAt && item.ocrAt !== 0);          // -1（失败）或 >0（识别过，无字）
+  }
+
+  function matches(item, q) {
+    if (state.activeTags.size) {
+      const ts = item.tags || [];
+      for (const t of state.activeTags) if (!ts.includes(t)) return false;
+    }
+    switch (state.filter) {
+      case 'tagged': if (!(item.tags || []).length) return false; break;
+      case 'unread': if (item.ocrAt) return false; break;
+      case 'orphan': if (bound(item.id)) return false; break;
+      case 'needtext': if (!needText(item)) return false; break;
+    }
+    if (!q.inc.length && !q.exc.length) return true;
+    const hay = haystack(item);
+    for (const t of q.inc) if (!hay.includes(t)) return false;
+    for (const t of q.exc) if (hay.includes(t)) return false;
+    return true;
+  }
+
+  function scoreOf(item, q) {
+    if (!q.inc.length) return item.usedAt || item.addedAt || 0;
+    const hay = haystack(item);
+    let s = 0;
+    for (const t of q.inc) {
+      const i = hay.indexOf(t);
+      if (i === 0) s += 100;
+      if (i > 0) s += 40;
+      s += Math.min(20, t.length * 3);
+    }
+    if (hay.length && q.inc[0]) s += (q.inc[0].length / Math.max(hay.length, 1)) * 30;
+    return s + (item.addedAt || 0) / 1e13;
+  }
+
+  function hl(escaped, terms) {
+    if (!terms || !terms.length) return escaped;
+    let out = escaped;
+    for (const t of terms) {
+      if (!t) continue;
+      const re = new RegExp('(' + escapeRe(escapeHtml(t)) + ')', 'gi');
+      out = out.replace(re, '<mark>$1</mark>');
+    }
+    return out;
+  }
+
+  /* ============================ 渲染 ============================ */
+  function thumbURL(item) {
+    if (state.urls.has(item.id)) return state.urls.get(item.id);
+    if (item.path && Desktop.isDesktop()) {
+      const u = Desktop.imgURL(item.path);
+      state.urls.set(item.id, u);
+      return u;
+    }
+    let src = state.files.get(item.id) || state.blobCache.get(item.id);
+    if (!src) return null;
+    const url = URL.createObjectURL(src);
+    state.urls.set(item.id, url);
+    return url;
+  }
+
+  function cardHTML(item, q) {
+    const url = thumbURL(item);
+    const text = (item.text || '').replace(/\n+/g, ' ');
+    const title = text || item.name || '';
+    const cap = text
+      ? hl(escapeHtml(text.length > 60 ? text.slice(0, 60) + '…' : text), q.inc)
+      : (needText(item)
+        ? `<button class="capbtn" data-write="${item.id}">${item.ocrAt === -1 ? '识别失败' : '图上没字'} · 点此补文字</button>`
+        : `<span class="none">${item.ocrAt === -1 ? '识别失败' : (item.ocrAt ? (item.textStatus === 'none' ? '纯表情脸' : '图上没字') : '待识别')}</span>`);
+    const badge = !bound(item.id)
+      ? '<span class="badge warn">需重连</span>'
+      : (!item.ocrAt ? '<span class="badge">待识别</span>'
+        : (needText(item) ? '<span class="badge warn">待补字</span>' : ''));
+    const tags = (item.tags || []).slice(0, 3).map((t) => `<span class="tg">${escapeHtml(t)}</span>`).join('');
+    return `<div class="card${q.inc.length ? ' hit' : ''}" data-id="${item.id}" role="button" tabindex="0" aria-label="${escapeHtml(title || '表情包')}">
+      <div class="thumb">${url ? `<img src="${url}" loading="lazy" decoding="async" alt="">`
+        : `<div class="ph">${capturePh(item, q)}</div>`}</div>
+      ${badge}
+      ${tags ? `<div class="tagline">${tags}</div>` : ''}
+      <div class="cap">${cap}</div>
+    </div>`;
+  }
+
+  function capturePh(item, q) {
+    if (item.text) return hl(escapeHtml(item.text.replace(/\n+/g, ' ').slice(0, 90)), q.inc);
+    if (needText(item)) return '待补文字<br>点开写字';
+    if (item.textStatus === 'none') return '纯表情脸';
+    if (item.ocrAt === -1) return '识别失败';
+    if (item.ocrAt) return '无文字';
+    return '待识别';
+  }
+
+  function currentList() {
+    const q = parseQuery();
+    state.__q = q;
+    const list = state.items.filter((i) => matches(i, q));
+    list.sort((a, b) => scoreOf(b, q) - scoreOf(a, q));
+    return { list, q };
+  }
+
+  function render() {
+    const { list, q } = currentList();
+    const grid = $('#grid');
+    grid.innerHTML = list.map((i) => cardHTML(i, q)).join('');
+    $('#empty').hidden = state.items.length > 0;
+    // 有图但一条没搜到
+    const noHit = state.items.length > 0 && list.length === 0;
+    $('#noresult').hidden = !noHit;
+    if (noHit) {
+      const why = state.filter !== 'all' ? '这个筛选下没有内容，换个分类试试。'
+        : (q.inc.length || q.exc.length) ? '换个说法，或者用图上更短的那个词。'
+        : '当前条件下没有内容。';
+      $('#noresult').querySelector('p').textContent = why;
+    }
+    renderChips();
+    updateStats();
+    const needN = state.items.filter(needText).length;
+    $('#needbar').hidden = !(needN > 0 && state.filter === 'needtext');
+  }
+
+  function updateCard(item) {
+    const el = document.querySelector(`.card[data-id="${item.id}"]`);
+    if (!el) return;
+    item.__hay = null;
+    const q = state.__q || { inc: [], exc: [] };
+    const tmp = document.createElement('div');
+    tmp.innerHTML = cardHTML(item, q);
+    el.replaceWith(tmp.firstElementChild);
+  }
+
+  function renderChips() {
+    const counts = new Map();
+    state.items.forEach((i) => (i.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+    const chips = $('#chips');
+    if (!counts.size) { chips.hidden = true; chips.innerHTML = ''; return; }
+    chips.hidden = false;
+    const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 24);
+    chips.innerHTML = top.map(([t, n]) =>
+      `<button class="chip${state.activeTags.has(t) ? ' on' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)} · ${n}</button>`
+    ).join('');
+  }
+
+  function indexBytes() {
+    if (!state.items.length) return 0;
+    try {
+      return new Blob([JSON.stringify(state.items.map((i) => ({
+        i: i.id, t: i.text, g: i.tags, n: i.name,
+      })))]).size;
+    } catch (e) { return 0; }
+  }
+
+  function updateStats() {
+    const copies = state.blobCache.size;
+    const done = state.items.filter((i) => i.ocrAt > 0).length;
+    const indexed = state.items.filter((i) => (i.text || '').trim()).length;
+    const size = indexBytes();
+    const needN0 = state.items.filter(needText).length;
+    $('#stats').innerHTML =
+      `索引 ${state.items.length} 张（含字的 ${indexed}）· 副本 ${copies} 张 · 索引 ${fmtBytes(size)}` +
+      (needN0 ? ` · <b style="color:var(--accent-text)">待补 ${needN0}</b>` : '') +
+      (Desktop.isDesktop() ? ' <span class="mode-badge">桌面 · 直接读盘</span>' : '');
+    $('#stats').title = `已识别 ${done} 张，索引只存文字，不存图片`;
+    const need = state.items.filter(needText).length;
+    const badge = $('#cntNeed');
+    if (badge) { badge.textContent = need; badge.hidden = !need; }
+    const info = $('#spaceInfo');
+    if (info) {
+      info.textContent = copies
+        ? `已开启副本缓存：图片压缩副本 ${copies} 张，索引 ${fmtBytes(size)}。`
+        : `当前零图片副本：只占用 ${fmtBytes(size)} 的纯文字索引，图片本体全在原目录。`;
+    }
+    return size;
+  }
+  function renderStatsOnly() { updateStats(); }
+
+  /* ============================ 查看器 ============================ */
+  function openViewer(id) {
+    const item = state.byId.get(id);
+    if (!item) return;
+    state.viewerId = id;
+    const v = $('#viewer');
+    v.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#vTitle').textContent = item.name;
+    const img = $('#vImg');
+    const url = thumbURL(item);
+    if (url) {
+      img.src = url; img.hidden = false; $('#vOrphan').hidden = true;
+    } else {
+      img.removeAttribute('src'); img.hidden = true; $('#vOrphan').hidden = false;
+    }
+    renderViewerMeta(item);
+  }
+
+  function renderViewerMeta(item) {
+    const tags = (item.tags || []).map((t) =>
+      `<span class="tg" data-rmtag="${escapeHtml(t)}">${escapeHtml(t)} ✕</span>`).join('');
+    $('#vTags').innerHTML = tags + '<span class="tg" id="addTag" style="opacity:.8">＋ 标签</span>';
+    const bits = [];
+    if (item.w && item.h) bits.push(`${item.w}×${item.h}`);
+    if (item.conf != null) bits.push(`置信 ${item.conf}%`);
+    if (item.ocrAt > 0) bits.push('识别于 ' + fmtAgo(item.ocrAt));
+    if (item.ocrLang) bits.push(item.ocrLang);
+    if (item.edited) bits.push('已手动订正');
+    bits.push(item.size ? fmtBytes(item.size) : '');
+    $('#vMeta').innerHTML =
+      (item.text ? `<div style="opacity:.9;margin-bottom:4px">文字：${escapeHtml(item.text.replace(/\n+/g, ' | '))}</div>` : '<div style="opacity:.7">未识别到文字</div>') +
+      `<div>${bits.filter(Boolean).join(' · ')}</div>`;
+    $('#vCopy').disabled = !thumbURL(item);
+  }
+
+  function closeViewer() {
+    $('#viewer').hidden = true;
+    document.body.style.overflow = '';
+    state.viewerId = null;
+  }
+
+  async function currentBlob() {
+    const id = state.viewerId;
+    const file = state.files.get(id) || state.blobCache.get(id);
+    return file || null;
+  }
+
+  /* 复制/分享/存图 = 真正用上了，让它下次排前面 */
+  function touchUsed(id) {
+    const item = state.byId.get(id);
+    if (!item) return;
+    item.usedAt = Date.now();
+    DB.put(item).catch(() => {});
+  }
+
+  async function copyImage() {
+    const id = state.viewerId;
+    const src = await currentBlob();
+    if (!src) return toast('原图未连接，先点“重连原图”', true);
+    try {
+      const { canvas } = await OCR.prepare(src, 2000);
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      touchUsed(id);
+      toast('已复制，去聊天框粘贴');
+    } catch (e) {
+      console.warn(e);
+      toast('这个浏览器不支持直接复制图片，用“分享”或“存到相册”', true);
+    }
+  }
+
+  async function shareImage() {
+    const src = await currentBlob();
+    if (!src) return toast('原图未连接，先点“重连原图”', true);
+    const file = src instanceof File ? src : new File([src], (state.byId.get(state.viewerId) || {}).name || 'meme.png', { type: src.type || 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); touchUsed(state.viewerId); } catch (e) { /* 用户取消 */ }
+    } else {
+      toast('这个浏览器不支持系统分享，用“存到相册”');
+    }
+  }
+
+  async function saveImage() {
+    const src = await currentBlob();
+    if (!src) return toast('原图未连接，先点“重连原图”', true);
+    const name = (state.byId.get(state.viewerId) || {}).name || 'meme.png';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(src);
+    a.download = name;
+    a.click();
+    touchUsed(state.viewerId);
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  async function reocr(id) {
+    const item = state.byId.get(id);
+    const file = state.files.get(id) || state.blobCache.get(id);
+    if (!item || !file) return toast('原图未连接，先点“重连原图”', true);
+    item.ocrAt = 0; item.text = ''; item.norm = ''; item.__hay = null;
+    await DB.put(item);
+    closeViewer();
+    render();
+    runQueue();
+  }
+
+  /* OCR 不可能 100%，允许手动订正 —— 订正过的条目重新识别时会被跳过 */
+  async function editText(id) {
+    const item = state.byId.get(id);
+    if (!item) return;
+    const cur = item.text || '';
+    const next = prompt('订正这张图上的文字（多个词用空格分开，方便以后搜）：', cur);
+    if (next == null) return;
+    item.text = OCR.normalize(next);
+    item.merged = item.text;
+    item.edited = true;
+    item.textStatus = item.text ? 'manual' : undefined;
+    item.markedAt = Date.now();
+    item.__hay = null;
+    await DB.put(item);
+    render();
+    if (state.viewerId === id) renderViewerMeta(item);
+    toast(item.text ? '已更新文字' : '已清空文字');
+  }
+
+  /* 一眼就知道是纯表情脸：标掉，从待办里移除，但图和标签仍然留着 */
+  async function markNone(id) {
+    const item = state.byId.get(id);
+    if (!item) return;
+    item.text = '';
+    item.merged = '';
+    item.textStatus = 'none';
+    item.markedAt = Date.now();
+    item.__hay = null;
+    await DB.put(item);
+    closeViewer();
+    render();
+    toast('已标记为纯表情脸，不再提示补字');
+  }
+
+  async function addTag(id, tag) {
+    tag = String(tag || '').trim().replace(/^#/, '');
+    if (!tag) return;
+    const item = state.byId.get(id);
+    if (!item) return;
+    item.tags = Array.from(new Set([...(item.tags || []), tag])).slice(0, 20);
+    item.__hay = null;
+    await DB.put(item);
+    render(); if (state.viewerId === id) renderViewerMeta(item);
+  }
+
+  async function removeTag(id, tag) {
+    const item = state.byId.get(id);
+    if (!item) return;
+    item.tags = (item.tags || []).filter((t) => t !== tag);
+    item.__hay = null;
+    await DB.put(item);
+    render(); if (state.viewerId === id) renderViewerMeta(item);
+  }
+
+  async function deleteItem(id) {
+    const item = state.byId.get(id);
+    if (!item) return;
+    if (!confirm(`删除“${item.name}”的索引？（不会动你的原图）`)) return;
+    await DB.del(id);
+    state.items = state.items.filter((i) => i.id !== id);
+    state.byId.delete(id);
+    state.files.delete(id);
+    state.blobCache.delete(id);
+    const u = state.urls.get(id);
+    if (u) URL.revokeObjectURL(u);
+    state.urls.delete(id);
+    closeViewer();
+    render(); updateRelinkBar();
+    toast('已删除索引，原图仍在原处');
+  }
+
+  /* ============================ 设置 / 备份 ============================ */
+  function syncSettingsUI() {
+    $('#setLang').value = state.settings.lang;
+    $('#setPsm').value = String(state.settings.psm);
+    $('#setMaxEdge').value = String(state.settings.maxEdge);
+    $('#setCache').checked = !!state.settings.cacheCopies;
+  }
+
+  async function saveSettings(patch) {
+    state.settings = Object.assign({}, state.settings, patch);
+    await DB.setK('settings', state.settings);
+    syncSettingsUI();
+  }
+
+  async function exportIndex() {
+    const payload = {
+      app: 'bqb-index', version: 1, exportedAt: new Date().toISOString(),
+      items: state.items.map((i) => ({
+        id: i.id, name: i.name, size: i.size, mtime: i.mtime, path: i.path || '',
+        text: i.text, tags: i.tags || [], w: i.w, h: i.h,
+        addedAt: i.addedAt, ocrAt: i.ocrAt, conf: i.conf, ocrLang: i.ocrLang,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bqb-index-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('索引已导出，换手机后导入即可继续用');
+  }
+
+  async function importIndex(file) {
+    const text = await file.text();
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return toast('不是有效的索引文件', true); }
+    if (!data || !Array.isArray(data.items)) return toast('索引格式不对', true);
+    let added = 0;
+    for (const it of data.items) {
+      if (!it.id || state.byId.has(it.id)) continue;
+      const item = {
+        id: it.id, name: it.name || '', rel: it.rel || '', size: it.size || 0, mtime: it.mtime || 0,
+        path: it.path || '',
+        text: it.text || '', norm: normText(it.text || ''), tags: it.tags || [],
+        w: it.w || 0, h: it.h || 0, addedAt: it.addedAt || Date.now(),
+        ocrAt: it.ocrAt || 0, conf: it.conf ?? null, ocrLang: it.ocrLang || '',
+      };
+      state.items.push(item); state.byId.set(item.id, item); added++;
+    }
+    await DB.putMany(state.items.filter((i) => data.items.some((d) => d.id === i.id)));
+    render(); updateRelinkBar();
+    toast(`导入 ${added} 条索引`);
+  }
+
+  async function wipeAll() {
+    if (!confirm('清空全部索引？原图不会受任何影响，但识别的文字结果会丢失。')) return;
+    await DB.clear();
+    try {
+      const db = await blobDB();
+      const t = db.transaction('blobs', 'readwrite');
+      t.objectStore('blobs').clear();
+    } catch (e) {}
+    state.items = []; state.byId.clear(); state.files.clear(); state.blobCache.clear();
+    state.urls.forEach((u) => URL.revokeObjectURL(u)); state.urls.clear();
+    render(); updateRelinkBar();
+    toast('已清空');
+  }
+
+  /* ============================ 标注台 ============================ */
+  const board = { queue: [], idx: 0 };
+
+  function needList() {
+    return state.items.filter(needText);
+  }
+
+  function openBoard(startId) {
+    board.queue = needList().map((i) => i.id);
+    if (!board.queue.length) return toast('没有待补文字的图片');
+    const at = startId ? board.queue.indexOf(startId) : 0;
+    board.idx = at >= 0 ? at : 0;
+    $('#board').hidden = false;
+    document.body.style.overflow = 'hidden';
+    showBoard();
+  }
+
+  function showBoard() {
+    if (!board.queue.length) return closeBoard(true);
+    board.idx = clamp(board.idx, 0, board.queue.length - 1);
+    const item = state.byId.get(board.queue[board.idx]);
+    if (!item) { board.queue.splice(board.idx, 1); return showBoard(); }
+
+    $('#bPos').textContent = `${board.idx + 1} / ${board.queue.length}`;
+    const img = $('#bImg');
+    const url = thumbURL(item);
+    if (url) { img.src = url; img.style.display = ''; }
+    else { img.removeAttribute('src'); img.style.display = 'none'; }
+
+    $('#bWhy').innerHTML = item.ocrAt === -1
+      ? '<b>识别失败</b>：这张图没能读出字，可能是竖排文字 / 图片损坏 / 太糊。手动写一下，或者直接标成纯表情。'
+      : '这张图<b>没识别出文字</b>：可能是纯表情脸，也可能是字的样式太花。';
+
+    const meta = [item.name];
+    if (item.w && item.h) meta.push(`${item.w}×${item.h}`);
+    if (item.conf != null) meta.push(`置信 ${item.conf}%`);
+    if (item.tags && item.tags.length) meta.push('标签 ' + item.tags.join('/'));
+    $('#bMeta').textContent = meta.join(' · ');
+    $('#bInput').value = item.text || '';
+    setTimeout(() => { try { $('#bInput').focus(); } catch (e) {} }, 60);
+  }
+
+  function refreshBoardQueue() {
+    board.queue = needList().map((i) => i.id);
+  }
+
+  function boardMove(dir) {
+    refreshBoardQueue();
+    if (!board.queue.length) return closeBoard(true);
+    if (board.queue.length === 1) { board.idx = 0; showBoard(); return toast('只剩这一张了'); }
+    board.idx = (board.idx + dir + board.queue.length) % board.queue.length;
+    showBoard();
+  }
+
+  async function boardSave(text) {
+    const id = board.queue[board.idx];
+    const item = state.byId.get(id);
+    if (!item) return;
+    const t = OCR.normalize(text || '');
+    if (t) {
+      item.text = t;
+      item.merged = t;
+      item.textStatus = 'manual';
+      item.edited = true;
+    } else {
+      item.text = '';
+      item.merged = '';
+      item.textStatus = 'none';   // 留空 = 纯表情脸，不再进待办
+    }
+    item.markedAt = Date.now();
+    item.__hay = null;
+    await DB.put(item);
+    const left = needList().length;
+    refreshBoardQueue();
+    if (!left) return closeBoard(true);
+    board.idx = clamp(board.idx, 0, board.queue.length - 1);
+    showBoard();
+    toast(t ? `已补：${t}` : '已标为纯表情脸');
+  }
+
+  async function boardReocr() {
+    const id = board.queue[board.idx];
+    const item = state.byId.get(id);
+    if (!item) return;
+    const src = await getSource(item);
+    if (!src) return toast('原图读不到，先重连一下', true);
+    toast('重新识别中…');
+    try {
+      const { canvas, w, h } = await OCR.prepare(src, +state.settings.maxEdge);
+      const r = await OCR.recognize(canvas, { lang: state.settings.lang, psm: state.settings.psm });
+      const noise2 = isNoiseText(r.text, r.confidence);
+      item.rawText = r.text;
+      item.text = noise2 ? '' : r.text;
+      item.merged = noise2 ? '' : (r.merged || r.text);
+      item.norm = noise2 ? '' : normText([item.merged, r.filtered, r.text].join(' '));
+      item.w = w; item.h = h;
+      item.conf = r.confidence;
+      item.ocrAt = Date.now();
+      item.ocrLang = r.lang;
+      item.__hay = null;
+      await DB.put(item);
+      refreshBoardQueue();
+      if (item.text) {
+        render();
+        if (needList().length) showBoard(); else closeBoard(true);
+        toast('这次认出来了：' + item.text);
+      } else {
+        showBoard();
+        toast('还是没认出来，手动写一个吧', true);
+      }
+    } catch (e) {
+      console.error(e);
+      toast('识别出错了', true);
+    }
+  }
+
+  async function boardDelete() {
+    const id = board.queue[board.idx];
+    const item = state.byId.get(id);
+    if (!item) return;
+    if (!confirm(`删掉「${item.name}」的索引？（原图不动）`)) return;
+    await DB.del(id);
+    state.items = state.items.filter((i) => i.id !== id);
+    state.byId.delete(id);
+    state.files.delete(id);
+    state.blobCache.delete(id);
+    const u = state.urls.get(id);
+    if (u && u.startsWith('blob:')) URL.revokeObjectURL(u);
+    state.urls.delete(id);
+    refreshBoardQueue();
+    if (!board.queue.length) return closeBoard(true);
+    board.idx = clamp(board.idx, 0, board.queue.length - 1);
+    showBoard();
+    render();
+  }
+
+  function closeBoard(done) {
+    $('#board').hidden = true;
+    document.body.style.overflow = '';
+    render();
+    if (done) toast('待补文字的图片都处理完了 🎉');
+  }
+
+  /* ============================ 演示数据 ============================ */
+  function loadDemo() {
+    const demo = [
+      ['无语.jpg', '无语', '无语'],
+      ['哈哈哈.gif', '哈哈哈哈哈', '笑'],
+      ['早.jpg', '早安打工人', '日常'],
+      ['晚安.png', '晚安', '日常'],
+      ['收到.png', '收到', '工作'],
+      ['狗头.jpg', '狗头保命', ''],
+      ['在吗.png', '在吗', '日常'],
+      ['破防了.jpg', '破防了', ''],
+      ['谢谢老板.png', '谢谢老板', '工作'],
+      ['摸鱼.jpg', '摸鱼中 勿扰', '工作'],
+    ];
+    const items = demo.map(([name, text, tag], i) => ({
+      id: 'demo_' + i,
+      name, rel: '', size: 0, mtime: 0,
+      text, norm: normText(text + ' ' + name), tags: tag ? [tag] : [],
+      w: 240, h: 240, addedAt: Date.now() - i * 60000, ocrAt: Date.now(),
+      conf: 92, ocrLang: 'demo',
+    }));
+    items.forEach((it) => { if (!state.byId.has(it.id)) { state.items.push(it); state.byId.set(it.id, it); } });
+    DB.putMany(items);
+    render(); updateRelinkBar();
+    toast('演示数据只用于体验搜索，没有图片本体');
+  }
+
+  /* ============================ 事件绑定 ============================ */
+  function bind() {
+    // 搜索
+    let qt = null;
+    $('#q').addEventListener('input', (e) => {
+      state.q = e.target.value;
+      $('#clearQ').hidden = !state.q;
+      clearTimeout(qt);
+      qt = setTimeout(render, 90);
+    });
+    $('#clearQ').addEventListener('click', () => {
+      state.q = ''; $('#q').value = ''; $('#clearQ').hidden = true; render();
+    });
+
+    // 标签页
+    $('#tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.tab'); if (!b) return;
+      $$('.tab').forEach((t) => t.classList.toggle('active', t === b));
+      state.filter = b.dataset.filter;
+      render();
+    });
+    $('#chips').addEventListener('click', (e) => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      const t = b.dataset.tag;
+      if (state.activeTags.has(t)) state.activeTags.delete(t); else state.activeTags.add(t);
+      render();
+    });
+
+    // 添加
+    const pick = async () => {
+      if (Desktop.isDesktop()) { scanDirFlow(); return; }
+      if (isMobileUA() && !state.items.length) {
+        let seen = false;
+        try { seen = !!localStorage.getItem('bqb.pickhint'); } catch (e) {}
+        if (!seen) {
+          const go = await showPickHint();
+          try { localStorage.setItem('bqb.pickhint', '1'); } catch (e) {}
+          if (!go) return;
+        }
+      }
+      if (state.supportsDir) {
+        // 桌面/新 Chrome：可以直接给目录，之后每次引用原图无需再复制
+        const choice = confirm('选目录（推荐，可长期免重复授权）\n\n确定 = 选整个文件夹\n取消 = 只选几张图');
+        if (choice) { relinkOrPickDir(); return; }
+      }
+      $('#fileInput').click();
+    };
+    $('#btnAdd').addEventListener('click', pick);
+    $('#fabPick').addEventListener('click', pick);
+    $('#btnAdd2').addEventListener('click', pick);
+    $('#btnDemo').addEventListener('click', loadDemo);
+    $('#dirInput').addEventListener('change', (e) => {
+      const files = e.target.files;
+      if (!files || !files.length) return;
+      // 若已有索引，先按指纹重连，再导入新的
+      if (state.items.length) matchSelectedFiles(files).then(() => importFiles(files));
+      else importFiles(files);
+      e.target.value = '';
+    });
+    $('#fileInput').addEventListener('change', async (e) => {
+      const files = e.target.files;
+      if (!files || !files.length) return;
+      if (state.items.length && orphanCount() > 0) await matchSelectedFiles(files);
+      await importFiles(files);
+      e.target.value = '';
+    });
+
+    // 拖放 / 粘贴
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+      dragDepth++; $('#dropzone').hidden = false;
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#dropzone').hidden = true; } });
+    window.addEventListener('drop', async (e) => {
+      e.preventDefault(); dragDepth = 0; $('#dropzone').hidden = true;
+      const items = Array.from(e.dataTransfer.files || []);
+      if (items.length) { if (state.items.length && orphanCount() > 0) await matchSelectedFiles(items); await importFiles(items); }
+    });
+    window.addEventListener('paste', (e) => {
+      const files = Array.from(e.clipboardData ? e.clipboardData.files : []);
+      if (files.length) importFiles(files);
+    });
+
+    // 网格点击
+    $('#grid').addEventListener('click', (e) => {
+      const w = e.target.closest('[data-write]');
+      if (w) { e.stopPropagation(); openBoard(w.dataset.write); return; }
+      const card = e.target.closest('.card'); if (!card) return;
+      openViewer(card.dataset.id);
+    });
+    $('#grid').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.card'); if (!card) return;
+      e.preventDefault(); openViewer(card.dataset.id);
+    });
+
+    // 查看器
+    $('#vClose').addEventListener('click', closeViewer);
+    $('#vBody').addEventListener('click', (e) => { if (e.target.id === 'vBody' || e.target.id === 'vImg') closeViewer(); });
+    $('#vCopy').addEventListener('click', copyImage);
+    $('#vShare').addEventListener('click', shareImage);
+    $('#vSave').addEventListener('click', saveImage);
+    $('#vReocr').addEventListener('click', () => reocr(state.viewerId));
+    $('#vEditText').addEventListener('click', () => editText(state.viewerId));
+    $('#vNone').addEventListener('click', () => markNone(state.viewerId));
+    $('#vRelink').addEventListener('click', relink);
+    $('#vDel').addEventListener('click', () => deleteItem(state.viewerId));
+    $('#vMore').addEventListener('click', () => { $('#sheet').hidden = false; });
+    $('#vTags').addEventListener('click', (e) => {
+      const rm = e.target.dataset.rmtag;
+      if (rm) return removeTag(state.viewerId, rm);
+      if (e.target.id === 'addTag') {
+        const t = prompt('加个标签（方便不看文字也能找到）：');
+        if (t) addTag(state.viewerId, t);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { if (!$('#sheet').hidden) $('#sheet').hidden = true; else if (!$('#viewer').hidden) closeViewer(); }
+      if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
+    });
+
+    // 待补文字 / 标注台
+    $('#btnBoard').addEventListener('click', () => openBoard());
+    $('#bClose').addEventListener('click', () => closeBoard());
+    $('#bSave').addEventListener('click', () => boardSave($('#bInput').value));
+    $('#bNone').addEventListener('click', () => boardSave(''));
+    $('#bSkip').addEventListener('click', () => boardMove(1));
+    $('#bDel').addEventListener('click', boardDelete);
+    $('#bReocr').addEventListener('click', boardReocr);
+    $('#bInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); boardSave($('#bInput').value); }
+      if (e.key === 'Escape') { e.preventDefault(); closeBoard(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if ($('#board').hidden) return;
+      if (document.activeElement === $('#bInput')) return;   // 输入框内交给上面的处理
+      if (e.key === 'ArrowRight') { e.preventDefault(); boardMove(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); boardMove(-1); }
+      if (e.key === 'Escape') { e.preventDefault(); closeBoard(); }
+    });
+
+    // 重连
+    $('#btnRelink').addEventListener('click', relink);
+    $('#relink').addEventListener('click', (e) => { if (e.target.id === 'btnRelink') relink(); });
+
+    // 进度暂停
+    $('#pstop').addEventListener('click', () => {
+      if (state.queueRunning) { state.queuePaused = true; $('#pstop').textContent = '继续'; }
+      else { runQueue(); $('#pstop').textContent = '暂停'; }
+    });
+
+    // 设置
+    $('#fabSet').addEventListener('click', async () => {
+      $('#sheet').hidden = false;
+      const { usage, quota } = await DB.estimate();
+      $('#spaceInfo').textContent = updateStatsLine(usage, quota);
+    });
+    $('#sheetClose').addEventListener('click', () => { $('#sheet').hidden = true; });
+    $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
+    $('#setLang').addEventListener('change', async (e) => {
+      await saveSettings({ lang: e.target.value });
+      await OCR.dispose();
+      toast('语言已切换，新图会用它识别；老图可点“全部重新识别”');
+    });
+    $('#setPsm').addEventListener('change', async (e) => {
+      await saveSettings({ psm: e.target.value });
+      await OCR.dispose();
+    });
+    $('#setMaxEdge').addEventListener('change', (e) => saveSettings({ maxEdge: +e.target.value }));
+    $('#setCache').addEventListener('change', async (e) => {
+      await saveSettings({ cacheCopies: e.target.checked });
+      toast(e.target.checked ? '已开启副本缓存，仅对未来导入的图片生效' : '已关闭副本缓存（已有副本不会自动删）');
+    });
+    $('#btnReocrAll').addEventListener('click', async () => {
+      if (!state.files.size) return toast('先“重连原图”，否则没有图片可识别', true);
+      let kept = 0;
+      for (const it of state.items) {
+        if (it.edited || it.textStatus === 'none') { kept++; continue; }   // 人工处理过的不覆盖
+        it.ocrAt = 0; it.text = ''; it.merged = ''; it.norm = ''; it.__hay = null;
+      }
+      if (kept) toast(`已保留 ${kept} 张手动订正的内容`);
+      await DB.putMany(state.items);
+      $('#sheet').hidden = true;
+      render(); runQueue();
+    });
+    $('#btnScanDir').hidden = !Desktop.isDesktop();
+    $('#btnScanDir').addEventListener('click', () => { $('#sheet').hidden = true; scanDirFlow(); });
+    $('#btnExport').addEventListener('click', exportIndex);
+    $('#btnImport').addEventListener('click', () => $('#jsonInput').click());
+    $('#jsonInput').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (f) importIndex(f); e.target.value = '';
+    });
+    $('#btnWipe').addEventListener('click', wipeAll);
+  }
+
+  function updateStatsLine(usage, quota) {
+    const idx = indexBytes();
+    if (!state.blobCache.size) {
+      return `索引体积约 ${fmtBytes(idx)}；图片副本 0 张。浏览器总用量 ${fmtBytes(usage)}${quota ? ' / 配额 ' + fmtBytes(quota) : ''}。`;
+    }
+    return `索引体积约 ${fmtBytes(idx)}；副本 ${state.blobCache.size} 张。浏览器总用量 ${fmtBytes(usage)}${quota ? ' / 配额 ' + fmtBytes(quota) : ''}。`;
+  }
+
+  async function relinkOrPickDir() {
+    if (!state.supportsDir) return relink();
+    try {
+      const dir = await window.showDirectoryPicker({ id: 'bqb-photos', mode: 'read' });
+      state.dirHandle = dir;
+      await DB.setK('dirHandle', dir);
+      // 先扫描匹配已有索引，再把目录里剩下的图片当新图导入
+      const files = [];
+      for await (const entry of walk(dir)) {
+        if (entry.kind !== 'file') continue;
+        if (!/\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(entry.name)) continue;
+        try { files.push(await entry.getFile()); } catch (e) {}
+      }
+      await matchSelectedFiles(files);
+      const fresh = files.filter((f) => !state.byId.has(DB.fingerprint(f, f.webkitRelativePath || '')));
+      if (fresh.length) await importFiles(fresh);
+      else toast('目录已就绪，没有新图片');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      console.warn(e);
+      toast('选目录失败，改用文件选择', true);
+      $('#fileInput').click();
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { bind(); boot(); });
+  else { bind(); boot(); }
+
+  // 暴露给调试
+  window.__bqb = {
+    state, render, importFiles, runQueue, relink, importFromDir,
+    openBoard, boardSave, boardMove, closeBoard, needText, needList,
+    dbReset: async () => {
+      await DB.clear();
+      state.items = []; state.byId.clear(); state.files.clear(); state.blobCache.clear();
+      state.urls.forEach((u) => URL.revokeObjectURL(u)); state.urls.clear();
+      render(); updateRelinkBar();
+    },
+  };
+
+  // 开发/联调：?fixtures=<目录> 时把测试图当作已选文件导入
+  if (/[?&](fixtures|reset)=/.test(location.search)) {
+    const s = document.createElement('script');
+    s.src = 'js/dev.js';
+    document.body.appendChild(s);
+  }
+})();
+
+</script>
+</body>
+</html>
